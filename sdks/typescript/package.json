@@ -1,0 +1,57 @@
+{
+  "name": "@reloadapp/deepsearch-client",
+  "version": "0.1.1",
+  "description": "Official dependency-free TypeScript client for the DeepSearch API (deepsearch.app) - search people by name, phone, email, or username, build sourced dossiers, and stream results.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "deepsearch",
+    "deepsearch.app",
+    "people-search",
+    "people-search-api",
+    "reverse-phone-lookup",
+    "reverse-email-lookup",
+    "username-search",
+    "osint",
+    "public-records",
+    "sdk",
+    "typescript",
+    "api-client",
+    "ai-agent",
+    "mcp"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "RELOAD TECHNOLOGIES - FZCO",
+    "email": "support@deepsearch.app",
+    "url": "https://deepsearch.app"
+  },
+  "homepage": "https://deepsearch.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Reload-Apps/deepsearch-sdk.git",
+    "directory": "sdks/typescript"
+  },
+  "bugs": {
+    "url": "https://github.com/Reload-Apps/deepsearch-sdk/issues",
+    "email": "support@deepsearch.app"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "typescript": "^5"
+  }
+}

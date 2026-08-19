@@ -1,0 +1,62 @@
+{
+  "name": "@reloadapp/deepsearch",
+  "version": "0.1.1",
+  "description": "Official command-line interface for DeepSearch (deepsearch.app) - look a person up by name, phone, email, or username and build a sourced public-footprint dossier from your terminal.",
+  "type": "module",
+  "bin": {
+    "deepsearch": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc --noEmit -p tsconfig.json && esbuild src/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/index.js",
+    "postbuild": "chmod +x dist/index.js",
+    "prepublishOnly": "npm run build",
+    "dev": "node src/index.ts"
+  },
+  "keywords": [
+    "deepsearch",
+    "deepsearch.app",
+    "people-search",
+    "people-search-api",
+    "reverse-phone-lookup",
+    "reverse-email-lookup",
+    "username-search",
+    "osint",
+    "public-records",
+    "cli",
+    "api",
+    "ai-agent",
+    "mcp"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "author": {
+    "name": "RELOAD TECHNOLOGIES - FZCO",
+    "email": "support@deepsearch.app",
+    "url": "https://deepsearch.app"
+  },
+  "homepage": "https://deepsearch.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Reload-Apps/deepsearch-sdk.git",
+    "directory": "sdks/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/Reload-Apps/deepsearch-sdk/issues",
+    "email": "support@deepsearch.app"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@reloadapp/deepsearch-client": "^0.1.1",
+    "@types/node": "^20",
+    "esbuild": "^0.28.1",
+    "typescript": "^5"
+  }
+}

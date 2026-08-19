@@ -1,0 +1,13 @@
+{
+  "name": "@reloadapp/deepsearch-sdks",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Workspace root for the DeepSearch SDK and CLI packages.",
+  "workspaces": [
+    "sdks/typescript",
+    "sdks/cli"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace @reloadapp/deepsearch-client && npm run build --workspace @reloadapp/deepsearch"
+  }
+}
