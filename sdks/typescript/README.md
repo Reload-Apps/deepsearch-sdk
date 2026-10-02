@@ -20,3 +20,5 @@ Build: `npm run build`. Source and public types are MIT licensed. The contract i
 See [complete platform guide](https://deepsearch.app/api/docs), [OpenAPI](https://deepsearch.app/openapi.json) and the source release's `docs/api/developer-foundation.md` for billing, transport and recovery details.
 
 The source mirror includes `examples/quickstart.mjs`, which executes all seven operations in the unmetered sandbox. Package validation runs it against a local fixture server after a clean package installation.
+
+For this source candidate, set `DEEPSEARCH_BASE_URL=http://localhost:3009` when running the example against the development server. Use the deployed URL after rollout.

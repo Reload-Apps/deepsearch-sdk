@@ -26,3 +26,5 @@ Client options include `timeout` and `max_retries`. Per-request transport option
 See [API docs](https://deepsearch.app/api/docs) and [OpenAPI](https://deepsearch.app/openapi.json). MIT licensed.
 
 The source mirror includes `examples/quickstart.py`, which executes all seven operations in the unmetered sandbox. Package validation runs it against a local fixture server after a clean package installation.
+
+For this source candidate, set `DEEPSEARCH_BASE_URL=http://localhost:3009` when running the example against the development server. Use the deployed URL after rollout.
