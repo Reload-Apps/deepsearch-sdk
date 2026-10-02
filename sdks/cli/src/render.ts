@@ -85,6 +85,10 @@ export function renderChat(answer: string, related: string[]): void {
 
 export function renderUsage(usage: {
   metered?: boolean;
+  percentageCharged?: number;
+  remainingPercent?: number;
+  resetAt?: string;
+  source?: string;
   credits?: number;
   allowanceSource?: string;
   cached?: boolean;
@@ -94,9 +98,15 @@ export function renderUsage(usage: {
   if (usage.sandbox) parts.push("sandbox");
   if (usage.cached) parts.push("cached");
   if (usage.metered === false) parts.push("not metered");
-  else if (usage.credits !== undefined)
-    parts.push(`${usage.credits} credit${usage.credits === 1 ? "" : "s"}`);
-  if (usage.allowanceSource) parts.push(`via ${usage.allowanceSource}`);
+  else if (usage.percentageCharged !== undefined) {
+    parts.push(`${usage.percentageCharged}% charged`);
+  } else if (usage.credits !== undefined) {
+    parts.push(`${usage.credits} compatibility credit${usage.credits === 1 ? "" : "s"}`);
+  }
+  if (usage.remainingPercent !== undefined) parts.push(`${usage.remainingPercent}% remaining`);
+  if (usage.resetAt) parts.push(`resets ${new Date(usage.resetAt).toLocaleDateString()}`);
+  if (usage.source) parts.push(`via ${usage.source}`);
+  else if (usage.allowanceSource) parts.push(`via ${usage.allowanceSource}`);
   if (parts.length > 0) process.stderr.write(`${c.dim(parts.join(" · "))}\n`);
 }
 

@@ -1,12 +1,17 @@
 # DeepSearch SDKs
 
 Source for the official [DeepSearch](https://deepsearch.app) client packages —
-the people-search API published by RELOAD TECHNOLOGIES - FZCO.
+the developer platform published by RELOAD TECHNOLOGIES - FZCO.
+
+The 0.1.1 source candidate covers seven operations. Published npm 0.1.0 remains
+the current registry release until registry verification passes; Python
+publication is pending. Source coverage is not a release announcement.
 
 | Package | Registry | Source |
 |---|---|---|
 | [`@reloadapp/deepsearch`](https://www.npmjs.com/package/@reloadapp/deepsearch) | npm | [`sdks/cli`](./sdks/cli) |
 | [`@reloadapp/deepsearch-client`](https://www.npmjs.com/package/@reloadapp/deepsearch-client) | npm | [`sdks/typescript`](./sdks/typescript) |
+| `deepsearch-app` (release pending registry verification) | PyPI | [`sdks/python`](./sdks/python) |
 
 ```bash
 npx @reloadapp/deepsearch search "Ada Lovelace" --sandbox

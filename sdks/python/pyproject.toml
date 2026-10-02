@@ -1,0 +1,66 @@
+[project]
+# `deepsearch` on PyPI is taken by an unrelated Haystack extension, so this
+# package could never have been published under the name it declared. The
+# domain-shaped name is both claimable and self-evidently ours, which is how an
+# agent tells an official SDK from a namesake.
+# Distribution `deepsearch-app`, import `deepsearch_app`. Both halves of that
+# pairing are deliberate: `deepsearch` is taken on PyPI by an unrelated Haystack
+# extension, and a package that installed a top-level `deepsearch` module would
+# collide with it for anyone who had both. The names match each other instead.
+name = "deepsearch-app"
+version = "0.1.1"
+description = "Official dependency-light Python client for the DeepSearch API (deepsearch.app) - search people by name, phone, email, or username and build sourced public-footprint dossiers."
+requires-python = ">=3.9"
+dependencies = []
+readme = "README.md"
+license = "MIT"
+# The domain is a keyword on purpose. PyPI search is the only place a reader can
+# disambiguate this package from the other projects called "deepsearch", and the
+# term that resolves to exactly one product is the domain, not the word.
+keywords = [
+  "deepsearch",
+  "deepsearch.app",
+  "people-search",
+  "people-search-api",
+  "reverse-phone-lookup",
+  "reverse-email-lookup",
+  "username-search",
+  "osint",
+  "public-records",
+  "api-client",
+  "sdk",
+  "mcp",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Internet :: WWW/HTTP",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Typing :: Typed",
+]
+
+[[project.authors]]
+name = "RELOAD TECHNOLOGIES - FZCO"
+email = "support@deepsearch.app"
+
+# The project URLs are how PyPI readers - human and agent - verify the package
+# belongs to the product. They must resolve publicly; the source repository is
+# private, so it is deliberately not listed here.
+[project.urls]
+Homepage = "https://deepsearch.app"
+Documentation = "https://deepsearch.app/api/docs"
+"API Reference" = "https://deepsearch.app/openapi.json"
+Changelog = "https://deepsearch.app/changelog"
+Support = "https://deepsearch.app/contact"
+
+[project.optional-dependencies]
+async = ["httpx>=0.27,<1"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["deepsearch_app"]

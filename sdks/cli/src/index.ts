@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
-import { DeepSearchClient, DeepSearchError } from "@reloadapp/deepsearch-client";
+import { DeepSearchClient, DeepSearchError, type CreateJobRequest, type DeepSearchRequestOptions, type BatchItem } from "@reloadapp/deepsearch-client";
 import {
   configPath,
   MissingApiKeyError,
@@ -24,6 +24,8 @@ import {
   renderUsage,
 } from "./render.ts";
 
+const interruptController = new AbortController();
+process.once("SIGINT", () => interruptController.abort(new Error("Interrupted.")));
 const VERSION = readPackageVersion();
 
 const HELP = `${c.bold("deepsearch")} — command-line client for the DeepSearch Developer API
@@ -35,10 +37,17 @@ ${c.bold("Commands")}
   search <query>              Find people by name, phone, email, or username
   dossier <name>              Build or replay a public-footprint dossier
   chat <name> <message...>    Ask a question about a person
-  jobs create <op>            Queue an async job (op: search|dossier|chat)
+  companies <query>          Search companies
+  company <name>             Build a company dossier
+  reverse-image <url>        Find public image appearances
+  vin <vin>                  Decode a vehicle VIN
+  batch --input <json>       Run up to ten operations
+  jobs create <op>           Queue any of the seven operations
   jobs list                   List recent async jobs
   jobs get <id>               Fetch one job by id
-  jobs events <id>            Replay a job's stored event stream
+  jobs events <id>            Replay progress (--follow, --after <event-id>)
+  jobs cancel <id>            Cancel a queued or running job
+  jobs result <id>            Get a completed result
   status                      Show developer API availability
   login                       Save an API key (and base URL) to config
   config <get|set|path>       Inspect or edit stored config
@@ -47,7 +56,7 @@ ${c.bold("Commands")}
 ${c.bold("Common options")}
   --json                Print the raw JSON envelope instead of formatted output
   --sandbox             Use deterministic, unmetered Ada Lovelace fixtures
-  --stream              Stream live SSE events (search, dossier, chat)
+  --stream              Stream SSE events for any lookup
   --api-key <key>       Override the API key for this call
   --base-url <url>      Override the API base URL (default https://deepsearch.app)
   -h, --help            Show help
@@ -67,7 +76,7 @@ ${c.bold("Chat options")}
 
 ${c.bold("Job options")}
   --input <json|@file|-> Job input payload (file path or - for stdin)
-  --idempotency-key <k>  Protect job creation against duplicates
+  --idempotency-key <k>  Protect requests against duplicates
   --metadata <json>      Arbitrary metadata to attach to the job
 
 ${c.bold("Examples")}
@@ -110,6 +119,12 @@ async function main(argv: string[]): Promise<number> {
         input: { type: "string" },
         "idempotency-key": { type: "string" },
         metadata: { type: "string" },
+        timeout: { type: "string" },
+        limit: { type: "string" },
+        cursor: { type: "string" },
+        follow: { type: "boolean" },
+        after: { type: "string" },
+        company: { type: "string" },
       },
     }) as Parsed;
   } catch (error) {
@@ -144,6 +159,8 @@ async function main(argv: string[]): Promise<number> {
       return runDossier(positionals.slice(1), values, overrides, { asJson, sandbox, stream });
     case "chat":
       return runChat(positionals.slice(1), values, overrides, { asJson, sandbox, stream });
+    case "companies": case "company": case "reverse-image": case "vin": case "batch":
+      return runExtended(command,positionals.slice(1),values,overrides,{asJson,sandbox,stream});
     case "jobs":
       return runJobs(positionals.slice(1), values, overrides, { asJson, sandbox });
     case "status":
@@ -164,9 +181,11 @@ interface RunFlags {
   stream?: boolean;
 }
 
-function makeClient(overrides: AuthOverrides): DeepSearchClient {
+function makeClient(overrides: AuthOverrides, values: Record<string, unknown> = {}): DeepSearchClient {
   const { apiKey, baseUrl } = resolveAuth(overrides);
-  return new DeepSearchClient({ apiKey, baseUrl });
+  const timeoutMs=values.timeout===undefined?undefined:Number(values.timeout)*1000;
+  if(timeoutMs!==undefined && (!Number.isFinite(timeoutMs)||timeoutMs<=0))throw new Error("--timeout must be a positive number of seconds");
+  return new DeepSearchClient({ apiKey, baseUrl, timeoutMs });
 }
 
 async function runSearch(
@@ -186,17 +205,17 @@ async function runSearch(
     ? platformsRaw.split(",").map((p) => p.trim()).filter(Boolean)
     : undefined;
 
-  const client = makeClient(overrides);
+  const client = makeClient(overrides,values);
   const input = { query, type: type as "name" | "phone" | "email" | "username", platforms };
 
   if (flags.stream) {
-    for await (const event of client.searchStream(input, { sandbox: flags.sandbox })) {
+    for await (const event of client.searchStream(input, requestOptions(values,flags))) {
       renderEvent(event);
     }
     return 0;
   }
 
-  const result = await client.search(input, { sandbox: flags.sandbox });
+  const result = await client.search(input, requestOptions(values,flags));
   if (flags.asJson) {
     printJson(result);
   } else {
@@ -218,17 +237,17 @@ async function runDossier(
     return 2;
   }
   const refresh = values.refresh === true;
-  const client = makeClient(overrides);
+  const client = makeClient(overrides,values);
   const input = { person, refresh };
 
   if (flags.stream) {
-    for await (const event of client.dossierStream(input, { sandbox: flags.sandbox })) {
+    for await (const event of client.dossierStream(input, requestOptions(values,flags))) {
       renderEvent(event);
     }
     return 0;
   }
 
-  const result = await client.dossier(input, { sandbox: flags.sandbox });
+  const result = await client.dossier(input, requestOptions(values,flags));
   if (flags.asJson) {
     printJson(result);
   } else {
@@ -250,7 +269,7 @@ async function runChat(
     process.stderr.write(`${c.red("error")} usage: deepsearch chat "<name>" "<message>"\n`);
     return 2;
   }
-  const client = makeClient(overrides);
+  const client = makeClient(overrides,values);
   const input = {
     person: { name },
     messages: [{ role: "user" as const, content: message }],
@@ -259,14 +278,14 @@ async function runChat(
   };
 
   if (flags.stream) {
-    for await (const event of client.chatStream(input, { sandbox: flags.sandbox })) {
+    for await (const event of client.chatStream(input, requestOptions(values,flags))) {
       renderEvent(event);
     }
     stdout.write("\n");
     return 0;
   }
 
-  const result = await client.chat(input, { sandbox: flags.sandbox });
+  const result = await client.chat(input, requestOptions(values,flags));
   if (flags.asJson) {
     printJson(result);
   } else {
@@ -283,12 +302,12 @@ async function runJobs(
   flags: RunFlags,
 ): Promise<number> {
   const sub = args[0];
-  const client = makeClient(overrides);
+  const client = makeClient(overrides,values);
 
   switch (sub) {
     case "create": {
       const operation = args[1];
-      if (operation !== "search" && operation !== "dossier" && operation !== "chat") {
+      if (!["search","dossier","chat","entity_search","entity_dossier","reverse_image","vin"].includes(operation ?? "")) {
         process.stderr.write(`${c.red("error")} usage: deepsearch jobs create <search|dossier|chat> --input <json>\n`);
         return 2;
       }
@@ -300,17 +319,18 @@ async function runJobs(
       const metadataRaw = values.metadata as string | undefined;
       const metadata = metadataRaw ? (JSON.parse(metadataRaw) as Record<string, unknown>) : undefined;
       const { job } = await client.createJob(
-        { operation, input: input as Record<string, unknown>, sandbox: flags.sandbox, metadata },
-        { idempotencyKey: values["idempotency-key"] as string | undefined },
+        { operation, input, sandbox: flags.sandbox, metadata } as CreateJobRequest,
+        requestOptions(values,flags),
       );
       if (flags.asJson) printJson(job);
       else printJobSummary(job);
       return 0;
     }
     case "list": {
-      const { jobs } = await client.listJobs();
+      const page = await client.listJobs({ ...requestOptions(values,flags), cursor: values.cursor as string | undefined, limit: values.limit === undefined ? undefined : Number(values.limit) });
+      const { jobs } = page;
       if (flags.asJson) {
-        printJson(jobs);
+        printJson(page);
       } else if (jobs.length === 0) {
         stdout.write(`${c.dim("No jobs yet.")}\n`);
       } else {
@@ -324,9 +344,14 @@ async function runJobs(
         process.stderr.write(`${c.red("error")} usage: deepsearch jobs get <id>\n`);
         return 2;
       }
-      const { job } = await client.getJob(id);
+      const { job } = await client.getJob(id,requestOptions(values,flags));
       if (flags.asJson) printJson(job);
       else printJobSummary(job);
+      return 0;
+    }
+    case "cancel": case "result": {
+      if(!args[1])throw new Error("A job id is required");
+      printJson(sub === "cancel" ? await client.cancelJob(args[1],requestOptions(values,flags)) : await client.jobResult(args[1],requestOptions(values,flags)));
       return 0;
     }
     case "events": {
@@ -335,7 +360,7 @@ async function runJobs(
         process.stderr.write(`${c.red("error")} usage: deepsearch jobs events <id>\n`);
         return 2;
       }
-      for await (const event of client.jobEvents(id)) {
+      for await (const event of client.jobEvents(id,{...requestOptions(values,flags),follow:values.follow===true,after:values.after as string|undefined})) {
         if (flags.asJson) printJson(event);
         else renderEvent(event);
       }
@@ -551,6 +576,7 @@ function readPackageVersion(): string {
 main(process.argv.slice(2))
   .then((code) => process.exit(code))
   .catch((error: unknown) => {
+    if (interruptController.signal.aborted) { process.stderr.write("Interrupted.\n"); process.exit(130); }
     if (error instanceof MissingApiKeyError) {
       process.stderr.write(`${error.message}\n`);
       process.exit(1);
@@ -564,3 +590,20 @@ main(process.argv.slice(2))
     process.stderr.write(`${c.red("error")} ${(error as Error).message ?? String(error)}\n`);
     process.exit(1);
   });
+
+function requestOptions(values: Record<string,unknown>, flags: RunFlags): DeepSearchRequestOptions {
+  return { signal: interruptController.signal, sandbox: flags.sandbox,idempotencyKey:values["idempotency-key"] as string|undefined };
+}
+async function runExtended(command: string,args: string[],values: Record<string,unknown>,overrides: AuthOverrides,flags: RunFlags): Promise<number> {
+  const client=makeClient(overrides,values),options=requestOptions(values,flags);
+  if(command==="batch") { const input=await readPayload(values.input as string|undefined); if(!Array.isArray(input))throw new Error("--input must contain an array of batch operations"); printJson(await client.batch(input as BatchItem[],options));return 0; }
+  const text=args.join(" ").trim(); if(!text)throw new Error("A query, name, image URL or VIN is required");
+  if(flags.stream) {
+    const events=command==="companies"?client.companySearchStream({query:text},options):command==="company"?client.companyDossierStream({company:{name:text},refresh:values.refresh===true},options):command==="reverse-image"?client.reverseImageStream({imageUrl:text},options):client.vinStream({vin:text,refresh:values.refresh===true},options);
+    for await(const event of events) { if(flags.asJson)printJson(event);else renderEvent(event); }
+  } else {
+    const result=command==="companies"?await client.searchCompanies({query:text},options):command==="company"?await client.companyDossier({company:{name:text},refresh:values.refresh===true},options):command==="reverse-image"?await client.reverseImage({imageUrl:text},options):await client.vin({vin:text,refresh:values.refresh===true},options);
+    printJson(result);
+  }
+  return 0;
+}

@@ -113,7 +113,7 @@ DEEPSEARCH_API_KEY=dsk_... deepsearch search "Grace Hopper"
   request id), `2` usage error (bad flags or missing arguments).
 
 Use `--sandbox` while integrating: it requires a valid scoped key but returns deterministic
-fixtures and never spends wallet credits.
+fixtures and never consumes usage.
 
 ## Not to be confused with
 
@@ -121,3 +121,21 @@ fixtures and never spends wallet credits.
 **deepsearch.app** only. It is unrelated to xAI's DeepSearch research feature and
 to the Korean market-data API published on `deepsearch.com`. The `homepage` field
 of this package is the check that settles it.
+
+## Foundation source release (0.1.1)
+
+Verify registry publication before expecting these commands from the existing npm release:
+
+```bash
+deepsearch companies Northwind --sandbox --json
+deepsearch company Northwind --sandbox --json
+deepsearch reverse-image https://example.com/photo.jpg --sandbox --json
+deepsearch vin 1HGCM82633A004352 --sandbox --json
+deepsearch batch --input @operations.json --idempotency-key batch-1 --json
+deepsearch jobs list --limit 25 --cursor '<next_cursor>' --json
+deepsearch jobs events '<id>' --follow --after '<event-id>' --json
+deepsearch jobs cancel '<id>' --json
+deepsearch jobs result '<id>' --json
+```
+
+Job operation IDs are `search`, `dossier`, `chat`, `entity_search`, `entity_dossier`, `reverse_image` and `vin`. `--timeout` is in seconds. `--idempotency-key` also applies to ordinary JSON operations. Streams never restart automatically. Public sandbox jobs return completed fixtures immediately.

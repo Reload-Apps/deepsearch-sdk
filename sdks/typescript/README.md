@@ -1,60 +1,22 @@
-# DeepSearch TypeScript SDK
+# DeepSearch TypeScript client
 
-Official, dependency-free TypeScript client for the [DeepSearch](https://deepsearch.app)
-Developer API — the people-search product at **deepsearch.app**, published by
-RELOAD TECHNOLOGIES - FZCO.
-
-- Product: <https://deepsearch.app>
-- API overview: <https://deepsearch.app/api>
-- API reference: <https://deepsearch.app/api/docs>
-- OpenAPI 3.1 spec: <https://deepsearch.app/openapi.json>
-- Hosted MCP server: `https://deepsearch.app/api/mcp`
-- CLI: [`@reloadapp/deepsearch`](https://www.npmjs.com/package/@reloadapp/deepsearch)
-
-```bash
-npm install @reloadapp/deepsearch-client
-```
+Official dependency-free client for https://deepsearch.app. This source targets 0.1.1; verify its registry release before using the new methods with an npm installation.
 
 ```ts
 import { DeepSearchClient } from "@reloadapp/deepsearch-client";
-
-const deepsearch = new DeepSearchClient({
-  apiKey: process.env.DEEPSEARCH_API_KEY!,
-});
-
-const result = await deepsearch.search({
-  query: "Ada Lovelace",
-  type: "name",
-  sandbox: true,
-});
-
-console.log(result.hits);
+const client = new DeepSearchClient({ apiKey: process.env.DEEPSEARCH_API_KEY!, timeoutMs: 120_000 });
+const result = await client.search({ query: "Ada Lovelace", sandbox: true });
+console.log(result.hits, result.metadata.request_id);
 ```
 
-Create an API key at <https://deepsearch.app/developers> and keep it server-side.
+Methods: `search`, `dossier`, `chat`, `searchCompanies`, `companyDossier`, `reverseImage`, `vin`, and their stream variants. `batch`, `createJob`, `listJobs({cursor,limit})`, `allJobs`, `getJob`, `cancelJob`, `jobResult` and `jobEvents({after,follow})` cover durable execution.
 
-## Async jobs
+JSON requests retry safely with one idempotency key. Pass `idempotencyKey` to recover across restarts. Streams never restart automatically. Pass `signal`, `timeoutMs`, `maxRetries` and `onResponse` per request; errors retain status, code, raw body, headers and request ID.
 
-```ts
-const { job } = await deepsearch.createJob(
-  {
-    operation: "dossier",
-    input: { person: { name: "Ada Lovelace" }, format: "json" },
-    sandbox: true,
-  },
-  { idempotencyKey: "demo-job-1" },
-);
+`verifyWebhook` verifies raw bytes with a five-minute timestamp window. `mppResearch(input,{paymentFetch})` uses caller-owned payment authorization and never sends an account API key.
 
-for await (const event of deepsearch.jobEvents(job.id)) {
-  console.log(event);
-}
-```
+Build: `npm run build`. Source and public types are MIT licensed. The contract is generated from the application's runtime operation schemas; do not edit `contract.generated.ts`.
 
-Use `sandbox: true` for deterministic unmetered fixtures in tests.
+See [complete platform guide](https://deepsearch.app/api/docs), [OpenAPI](https://deepsearch.app/openapi.json) and the source release's `docs/api/developer-foundation.md` for billing, transport and recovery details.
 
-## Not to be confused with
-
-"DeepSearch" is a contested name. This package talks to the people-search API at
-**deepsearch.app** only. It is unrelated to xAI's DeepSearch research feature and
-to the Korean market-data API published on `deepsearch.com`. The `homepage` field
-of this package is the check that settles it.
+The source mirror includes `examples/quickstart.mjs`, which executes all seven operations in the unmetered sandbox. Package validation runs it against a local fixture server after a clean package installation.
