@@ -23,6 +23,7 @@ npm install @reloadapp/deepsearch-client
 - API reference: <https://deepsearch.app/api/docs>
 - OpenAPI 3.1 spec: <https://deepsearch.app/openapi.json>
 - Hosted MCP server: `https://deepsearch.app/api/mcp`
+- MCP configs & plugins: <https://github.com/Reload-Apps/deepsearch-mcp> — if the MCP server helps your agent, a star there helps other builders find it
 
 ## Build
 

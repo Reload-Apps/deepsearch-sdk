@@ -10,6 +10,7 @@ that shares the same scopes, wallet metering, and sandbox behavior as the REST A
 - API reference: <https://deepsearch.app/api/docs>
 - OpenAPI 3.1 spec: <https://deepsearch.app/openapi.json>
 - Hosted MCP server: `https://deepsearch.app/api/mcp`
+- MCP configs & plugins: <https://github.com/Reload-Apps/deepsearch-mcp>
 - TypeScript SDK: [`@reloadapp/deepsearch-client`](https://www.npmjs.com/package/@reloadapp/deepsearch-client)
 
 ```bash
