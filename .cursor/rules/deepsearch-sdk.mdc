@@ -1,0 +1,12 @@
+---
+description: Rules for working with the DeepSearch TypeScript SDK, Python SDK, and CLI.
+alwaysApply: true
+---
+
+Follow `AGENTS.md` in this repository.
+
+- REST API base URL: `https://deepsearch.app/api/v1` (OpenAPI 3.1: `https://deepsearch.app/openapi.json`)
+- MPP autonomous payments: `https://deepsearch.app/api/v1/mpp/*`
+- Agent auth guide: `https://deepsearch.app/auth.md`
+- Authenticate with `DEEPSEARCH_API_KEY` (`dsk_…`) in environment variables; never hardcode keys.
+- Preserve typed error handling, `Idempotency-Key` headers on writes, and async job polling semantics.
